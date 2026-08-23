@@ -140,10 +140,9 @@ class SafetySettingsView(generics.RetrieveUpdateAPIView):
         session = LiveLocationSession.objects.filter(
             user=user, status=LiveLocationSession.Status.ACTIVE
         ).first()
-        if session:
-            print(f"LIVE_LOC: reusing EXISTING active session id={session.id} — no new message will be created")
-            return session
-        print("LIVE_LOC: no active session found, creating a new one")
+        if session is None:
+            # Nothing to end — the user has no active live-location session.
+            return None
 
         session.status = LiveLocationSession.Status.ENDED
         session.ended_at = timezone.now()

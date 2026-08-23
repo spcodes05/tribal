@@ -17,7 +17,6 @@ from .views import (
     ReportUserView,
     UserSearchView,
 )
-from .views import set_gender, set_interests
 
 urlpatterns = [
     path("register/", RegisterView.as_view(), name="user-register"),
@@ -28,8 +27,6 @@ urlpatterns = [
     path("interests/", InterestsView.as_view(), name="user-interests"),
     path("me/", MeView.as_view(), name="user-me"),
     path("location/", LocationView.as_view(), name="user-location"),
-    path("set-gender/", set_gender),
-    path("set-interests/", set_interests),
 
     # -- Tribe Status / Other User Profile --------------------------------
     path("me/tribe-status/", TribeStatusView.as_view(), name="user-tribe-status"),

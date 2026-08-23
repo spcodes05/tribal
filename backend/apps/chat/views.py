@@ -5,6 +5,9 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+
 from .models import Chat, Message
 from .permissions import (
     IsChatParticipant,
@@ -14,6 +17,49 @@ from .permissions import (
 from .serializers import ChatPreviewSerializer, MessageSerializer
 
 User = get_user_model()
+
+
+def _broadcast_new_message(chat: Chat, message: Message) -> None:
+    """
+    Push the newly created message to both the per-chat WebSocket group
+    (so an open ConversationController screen updates live) and each
+    participant's personal inbox group (so the Chat List screen's
+    preview/ordering/unread badge updates live too).
+
+    This mirrors ChatConsumer.receive()'s broadcast exactly, but is also
+    needed here because the app sends messages over REST
+    (POST /api/chat/<id>/send/), not over the WebSocket — without this,
+    REST-sent messages never reached either group.
+    """
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+
+    async_to_sync(channel_layer.group_send)(
+        f"chat_{chat.id}",
+        {
+            "type": "chat_message",
+            "message_id": message.id,
+            "chat_id": message.chat_id,
+            "sender_id": message.sender_id,
+            "content": message.content,
+            "timestamp": message.timestamp.isoformat(),
+        },
+    )
+
+    for user_id in (chat.participant_one_id, chat.participant_two_id):
+        async_to_sync(channel_layer.group_send)(
+            f"user_{user_id}",
+            {
+                "type": "chat_preview_update",
+                "chat_id": message.chat_id,
+                "message_id": message.id,
+                "sender_id": message.sender_id,
+                "content": message.content,
+                "message_type": message.message_type,
+                "timestamp": message.timestamp.isoformat(),
+            },
+        )
 
 
 class ChatListView(generics.ListAPIView):
@@ -96,6 +142,8 @@ class SendMessageView(APIView):
             content=content,
         )
         chat.save(update_fields=["updated_at"])
+
+        _broadcast_new_message(chat, message)
 
         serializer = MessageSerializer(message)
         return Response(serializer.data, status=status.HTTP_201_CREATED)

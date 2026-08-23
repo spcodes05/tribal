@@ -244,22 +244,26 @@ SIMPLE_JWT = {
 }
 ASGI_APPLICATION = 'config.asgi.application'
 
-CHANNEL_LAYERS = {
-    "default": {
-        #"BACKEND": "channels.layers.InMemoryChannelLayer"
-        "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {"hosts": [
-            {
-                    "address": os.environ.get("REDIS_URL"),
-                    # Must be comfortably longer than channels_redis's internal
-                    # 5s blocking-read timeout (brpop_timeout), or the client's
-                    # own socket read races the server's block and loses,
-                    # raising a spurious redis.exceptions.TimeoutError even
-                    # though Redis was about to respond normally.
+  
+_REDIS_URL = os.environ.get("REDIS_URL")
+
+if _REDIS_URL:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [
+                {
+                    "address": _REDIS_URL,
                     "socket_timeout": 20,
                     "socket_connect_timeout": 10,
                 }
             ]},
+        }
     }
-}
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels.layers.InMemoryChannelLayer",
+        }
+    }
 CORS_ALLOW_ALL_ORIGINS = True

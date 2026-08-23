@@ -552,7 +552,7 @@ def find_matches_among(
     if not candidate_ids:
         return []
 
-        candidate_matrix = np.vstack(candidate_vectors)
+    candidate_matrix = np.vstack(candidate_vectors)
     candidate_clusters = _MODEL.predict(candidate_matrix)
 
     distances = np.linalg.norm(candidate_matrix - target_vector, axis=1)

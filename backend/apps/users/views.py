@@ -1,27 +1,15 @@
 from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Q
-from rest_framework import status
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework_simplejwt.tokens import RefreshToken
-from django.contrib.auth import get_user_model
-from rest_framework.decorators import api_view, permission_classes
-from django.utils import timezone
-from datetime import timedelta
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.contrib.auth import get_user_model
 
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.decorators import api_view, permission_classes
 from rest_framework.generics import ListAPIView
 from rest_framework_simplejwt.tokens import RefreshToken
-
-from django.contrib.auth import get_user_model
 
 from .serializers import (
     RegisterSerializer,
@@ -429,58 +417,7 @@ class MeView(APIView):
     def get(self, request):
         serializer = UserDetailSerializer(request.user,context={"request": request},)
         return Response(serializer.data, status=status.HTTP_200_OK)
-    
-    @api_view(["POST"])
-    def set_gender(request):
-        user = request.user
-        gender = request.data.get("gender")
 
-        if not gender:
-           return Response({"error": "Gender is required"}, status=400)
-
-        user.gender = gender
-        user.save()
-
-        user.update_onboarding_status()
-
-        return Response({"message": "Gender updated"})
-    
-    @api_view(["POST"])
-    def set_interests(request):
-         user = request.user
-         interests = request.data.get("interests")  # list of IDs
-
-         if not interests:
-            return Response({"error": "Interests are required"}, status=400)
-
-         user.interests.set(interests)
-         user.update_onboarding_status()
-
-         return Response({"message": "Interests updated"})
-    
-
-
-
-@api_view(["POST"])
-@permission_classes([IsAuthenticated])
-def set_gender(request):
-    user = request.user
-    user.gender = request.data.get("gender")
-    user.save()
-
-    return Response({"message": "gender updated"})
-
-
-@api_view(["POST"])
-@permission_classes([IsAuthenticated])
-def set_interests(request):
-    user = request.user
-    interests = request.data.get("interests")
-
-    user.interests.set(interests)
-    user.save()
-
-    return Response({"message": "interests updated"})
 
 class LocationView(APIView):
     """
